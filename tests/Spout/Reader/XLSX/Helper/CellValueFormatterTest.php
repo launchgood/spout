@@ -140,8 +140,12 @@ class CellValueFormatterTest extends TestCase
             ['9007199254740993', 9007199254740993, $expectedBigNumberType],
             ['09007199254740993', 9007199254740993, $expectedBigNumberType],
             [(string) PHP_INT_MAX, PHP_INT_MAX, 'integer'],
-            // out-of-range integer strings fall back to float
+            [(string) (~PHP_INT_MAX + 1), ~PHP_INT_MAX + 1, 'integer'],
+            // out-of-range integer strings fall back to float, even just past PHP_INT_MAX/MIN where (int) saturates
             ['99999999999999999999', 99999999999999999999, 'double'],
+            ['9223372036854775808', 9223372036854775808, 'double'],
+            ['-9223372036854775809', -9223372036854775809, 'double'],
+            ['9.2233720368547758E+18', 9.2233720368547758E+18, 'double'],
         ];
     }
 
