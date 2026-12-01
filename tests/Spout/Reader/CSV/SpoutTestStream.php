@@ -14,6 +14,9 @@ class SpoutTestStream
     const PATH_TO_CSV_RESOURCES = 'tests/resources/csv/';
     const CSV_EXTENSION = '.csv';
 
+    /** @var resource|null Set by PHP on stream wrappers */
+    public $context;
+
     /** @var int */
     private $position;
 

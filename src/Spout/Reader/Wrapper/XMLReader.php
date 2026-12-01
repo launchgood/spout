@@ -2,6 +2,8 @@
 
 namespace Box\Spout\Reader\Wrapper;
 
+use Box\Spout\Reader\Exception\XMLProcessingException;
+
 /**
  * Class XMLReader
  * Wrapper around the built-in XMLReader
@@ -92,6 +94,31 @@ class XMLReader extends \XMLReader
         $this->resetXMLInternalErrorsSettingAndThrowIfXMLErrorOccured();
 
         return $wasReadSuccessful;
+    }
+
+    /**
+     * Expand the current node into a DOM node
+     * @see \XMLReader::expand
+     *
+     * @param \DOMNode|null $baseNode
+     * @throws \Box\Spout\Reader\Exception\XMLProcessingException If an error/warning occurred, e.g. libxml refusing to
+     *         expand entities (newer libxml versions reject entity amplification attacks), instead of returning false
+     * @return \DOMNode
+     */
+    public function expand($baseNode = null)
+    {
+        $this->useXMLInternalErrors();
+
+        // On failure PHP also emits a generic warning; the libxml error is turned into an exception below instead.
+        $node = @parent::expand($baseNode);
+
+        $this->resetXMLInternalErrorsSettingAndThrowIfXMLErrorOccured();
+
+        if ($node === false) {
+            throw new XMLProcessingException('Unable to expand the current XML node.');
+        }
+
+        return $node;
     }
 
     /**

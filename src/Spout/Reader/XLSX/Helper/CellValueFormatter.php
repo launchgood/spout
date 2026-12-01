@@ -186,12 +186,42 @@ class CellValueFormatter
         if ($shouldFormatAsDate) {
             $cellValue = $this->formatExcelTimestampValue((float) $nodeValue, $cellStyleId);
         } else {
-            $nodeIntValue = (int) $nodeValue;
             $nodeFloatValue = (float) $nodeValue;
-            $cellValue = ((float) $nodeIntValue === $nodeFloatValue) ? $nodeIntValue : $nodeFloatValue;
+            if (\is_float($nodeValue) && !($nodeValue >= \PHP_INT_MIN && $nodeValue < \PHP_INT_MAX)) {
+                // PHP 8.5 warns when casting an out-of-range float to int, and such a value can't be an int anyway.
+                $cellValue = $nodeFloatValue;
+            } else {
+                // Casting a string to int is exact (and saturates without warning), so integer strings keep every digit.
+                $nodeIntValue = (int) $nodeValue;
+                $isIntValueExact = ((float) $nodeIntValue === $nodeFloatValue) && !$this->isSaturatedIntCast($nodeValue, $nodeIntValue);
+                $cellValue = $isIntValueExact ? $nodeIntValue : $nodeFloatValue;
+            }
         }
 
         return $cellValue;
+    }
+
+    /**
+     * Casting an out-of-range string to int saturates at PHP_INT_MAX/MIN, and e.g. "9223372036854775808" and
+     * PHP_INT_MAX round to the same float. So a PHP_INT_MAX/MIN result is only exact when the string is that integer.
+     *
+     * @param int|float|string $nodeValue
+     * @param int $nodeIntValue Result of (int) $nodeValue
+     * @return bool Whether the int cast saturated instead of representing the value exactly
+     */
+    private function isSaturatedIntCast($nodeValue, $nodeIntValue)
+    {
+        if (!\is_string($nodeValue) || ($nodeIntValue !== \PHP_INT_MAX && $nodeIntValue !== \PHP_INT_MIN)) {
+            return false;
+        }
+
+        // normalize sign, whitespace and leading zeros: " +09223372036854775807 " => "9223372036854775807"
+        if (!\preg_match('/^\s*([+-]?)0*(\d+)\s*$/', $nodeValue, $matches)) {
+            return true; // not a plain integer string (e.g. "9.3E+18"), so it can't be exactly PHP_INT_MAX/MIN
+        }
+        $normalizedValue = ($matches[1] === '-' ? '-' : '') . $matches[2];
+
+        return $normalizedValue !== (string) $nodeIntValue;
     }
 
     /**

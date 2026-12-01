@@ -79,7 +79,7 @@ class CellValueFormatterTest extends TestCase
             ->method('getAttribute')
             ->will($this->returnValueMap([
                 [CellValueFormatter::XML_ATTRIBUTE_TYPE, CellValueFormatter::CELL_TYPE_NUMERIC],
-                [CellValueFormatter::XML_ATTRIBUTE_STYLE_ID, 123],
+                [CellValueFormatter::XML_ATTRIBUTE_STYLE_ID, '123'], // DOMElement::getAttribute() returns a string
             ]));
 
         $nodeMock
@@ -136,6 +136,16 @@ class CellValueFormatterTest extends TestCase
             [PHP_INT_MAX, PHP_INT_MAX, 'integer'],
             [~PHP_INT_MAX + 1, ~PHP_INT_MAX + 1, 'integer'], // ~PHP_INT_MAX === PHP_INT_MIN, PHP_INT_MIN being PHP7+
             [PHP_INT_MAX + 1, PHP_INT_MAX + 1, 'double'],
+            // integer strings must keep every digit, even past float precision (2^53) and with leading zeros
+            ['9007199254740993', 9007199254740993, $expectedBigNumberType],
+            ['09007199254740993', 9007199254740993, $expectedBigNumberType],
+            [(string) PHP_INT_MAX, PHP_INT_MAX, 'integer'],
+            [(string) (~PHP_INT_MAX + 1), ~PHP_INT_MAX + 1, 'integer'],
+            // out-of-range integer strings fall back to float, even just past PHP_INT_MAX/MIN where (int) saturates
+            ['99999999999999999999', 99999999999999999999, 'double'],
+            ['9223372036854775808', 9223372036854775808, 'double'],
+            ['-9223372036854775809', -9223372036854775809, 'double'],
+            ['9.2233720368547758E+18', 9.2233720368547758E+18, 'double'],
         ];
     }
 
@@ -159,7 +169,7 @@ class CellValueFormatterTest extends TestCase
         $formatter = new CellValueFormatter(null, $styleManagerMock, false, false, new Escaper\XLSX());
         $formattedValue = \ReflectionHelper::callMethodOnObject($formatter, 'formatNumericCellValue', $value, 0);
 
-        $this->assertEquals($expectedFormattedValue, $formattedValue);
+        $this->assertSame($expectedFormattedValue, $formattedValue);
         $this->assertEquals($expectedType, gettype($formattedValue));
     }
 

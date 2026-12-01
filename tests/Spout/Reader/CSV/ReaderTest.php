@@ -96,6 +96,21 @@ class ReaderTest extends TestCase
     /**
      * @return void
      */
+    public function testReadShouldSupportCROnlyLineEndings()
+    {
+        $allRows = $this->getAllRowsForFile('csv_with_CR_EOL.csv');
+
+        $expectedRows = [
+            ['csv--11', 'csv--12', 'csv--13'],
+            ['csv--21', 'csv--22', 'csv--23'],
+            ['csv--31', 'csv--32', 'csv--33'],
+        ];
+        $this->assertEquals($expectedRows, $allRows);
+    }
+
+    /**
+     * @return void
+     */
     public function testReadShouldNotStopAtCommaIfEnclosed()
     {
         $allRows = $this->getAllRowsForFile('csv_with_comma_enclosed.csv');

@@ -545,7 +545,12 @@ class ReaderTest extends TestCase
 
         $startTime = microtime(true);
 
-        $this->getAllRowsForFile('attack_quadratic_blowup.xlsx');
+        try {
+            $this->getAllRowsForFile('attack_quadratic_blowup.xlsx');
+        } catch (IOException $exception) {
+            // Newer libxml versions (2.11+) refuse to expand the entities at all, which is just as safe
+            $this->assertStringContainsString('amplification', $exception->getMessage());
+        }
 
         $duration = microtime(true) - $startTime;
         $this->assertLessThan(10, $duration, 'Entities should not be expanded and therefore take more than 10 seconds to be parsed.');
