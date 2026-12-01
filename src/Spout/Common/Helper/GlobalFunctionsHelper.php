@@ -162,7 +162,7 @@ class GlobalFunctionsHelper
      */
     public function file_exists($fileName)
     {
-        return \file_exists($fileName);
+        return \file_exists((string) $fileName);
     }
 
     /**

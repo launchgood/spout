@@ -35,11 +35,7 @@ class ReflectionHelper
     {
         $reflectionClass = new ReflectionClass($class);
         $reflectionProperty = $reflectionClass->getProperty($valueName);
-        $reflectionProperty->setAccessible(true);
         $value = $reflectionProperty->getValue();
-
-        // clean up
-        $reflectionProperty->setAccessible(false);
 
         return $value;
     }
@@ -58,17 +54,13 @@ class ReflectionHelper
     {
         $reflectionClass = new ReflectionClass($class);
         $reflectionProperty = $reflectionClass->getProperty($valueName);
-        $reflectionProperty->setAccessible(true);
 
         // to prevent side-effects in later tests, we need to remember the original value and reset it on tear down
         // @NOTE: we need to check isset in case the original value was null or array()
         if ($saveOriginalValue && (!isset(self::$privateVarsToReset[$class]) || !isset(self::$privateVarsToReset[$class][$name]))) {
             self::$privateVarsToReset[$class][$valueName] = $reflectionProperty->getValue();
         }
-        $reflectionProperty->setValue($value);
-
-        // clean up
-        $reflectionProperty->setAccessible(false);
+        $reflectionProperty->setValue(null, $value);
     }
 
     /**
@@ -81,11 +73,7 @@ class ReflectionHelper
     {
         $reflectionObject = new ReflectionObject($object);
         $reflectionProperty = $reflectionObject->getProperty($valueName);
-        $reflectionProperty->setAccessible(true);
         $value = $reflectionProperty->getValue($object);
-
-        // clean up
-        $reflectionProperty->setAccessible(false);
 
         return $value;
     }
@@ -108,7 +96,6 @@ class ReflectionHelper
         $className = get_class($object);
         $class = new ReflectionClass($className);
         $method = $class->getMethod($methodName);
-        $method->setAccessible(true);
 
         return $method->invokeArgs($object, $params);
     }
