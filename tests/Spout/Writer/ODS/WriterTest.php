@@ -132,7 +132,7 @@ class WriterTest extends TestCase
             $writer->addRows($dataRows);
             $this->fail('Exception should have been thrown');
         } catch (SpoutException $e) {
-            $this->assertFileNotExists($fileName, 'Output file should have been deleted');
+            $this->assertFileDoesNotExist($fileName, 'Output file should have been deleted');
 
             $numFiles = iterator_count(new \FilesystemIterator($tempFolderPath, \FilesystemIterator::SKIP_DOTS));
             $this->assertEquals(0, $numFiles, 'All temp files should have been deleted');
@@ -297,7 +297,9 @@ class WriterTest extends TestCase
                     break;
                 }
             }
-            $this->assertEquals(',', \localeconv()['decimal_point']);
+            if (\localeconv()['decimal_point'] !== ',') {
+                $this->markTestSkipped('No installed locale uses a comma as decimal point (e.g. install fr_FR.UTF-8).');
+            }
 
             $cellValue = 1234.5;
             var_dump("Cell value before: " . $cellValue);

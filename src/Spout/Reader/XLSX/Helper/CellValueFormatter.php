@@ -187,13 +187,14 @@ class CellValueFormatter
             $cellValue = $this->formatExcelTimestampValue((float) $nodeValue, $cellStyleId);
         } else {
             $nodeFloatValue = (float) $nodeValue;
-            // Integer strings are parsed exactly (keeps PHP_INT_MAX/MIN precise). Anything else, e.g. "1.0", is only
-            // cast to int when in range: PHP 8.5 warns when casting an out-of-range float to int.
-            $nodeIntValue = \filter_var($nodeValue, \FILTER_VALIDATE_INT);
-            if ($nodeIntValue === false && $nodeFloatValue >= \PHP_INT_MIN && $nodeFloatValue < \PHP_INT_MAX) {
-                $nodeIntValue = (int) $nodeFloatValue;
+            if (\is_float($nodeValue) && !($nodeValue >= \PHP_INT_MIN && $nodeValue < \PHP_INT_MAX)) {
+                // PHP 8.5 warns when casting an out-of-range float to int, and such a value can't be an int anyway.
+                $cellValue = $nodeFloatValue;
+            } else {
+                // Casting a string to int is exact (and saturates without warning), so integer strings keep every digit.
+                $nodeIntValue = (int) $nodeValue;
+                $cellValue = ((float) $nodeIntValue === $nodeFloatValue) ? $nodeIntValue : $nodeFloatValue;
             }
-            $cellValue = ($nodeIntValue !== false && (float) $nodeIntValue === $nodeFloatValue) ? $nodeIntValue : $nodeFloatValue;
         }
 
         return $cellValue;

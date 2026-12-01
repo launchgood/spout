@@ -1,0 +1,36 @@
+name: Tests
+
+on:
+  push:
+    branches: [custom-column-widths, master]
+  pull_request:
+
+jobs:
+  phpunit:
+    name: PHPUnit (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # testAddRowShouldSupportFloatValuesInDifferentLocale needs a locale whose decimal point is a comma.
+      - name: Install a comma-decimal locale
+        run: sudo locale-gen fr_FR.UTF-8
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+          extensions: zip, xmlreader, intl, iconv, mbstring
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer update --prefer-dist --no-progress
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit --colors=always
